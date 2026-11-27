@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>JamBra drop</title></head>
+<body style="font:14px system-ui;padding:20px">JamBra drop-off. Leave this tab open.<pre id="log"></pre>
+<script>
+const log = (t) => { document.getElementById('log').textContent += t + "\n"; };
+const ALLOWED = ['https://chatgpt.com'];
+window.addEventListener('message', async (e) => {
+  if (!ALLOWED.includes(e.origin)) return;
+  const { k, name, blob, id } = e.data || {};
+  if (!k || !name || !(blob instanceof Blob)) return;
+  try {
+    const r = await fetch('/api/drop?name=' + encodeURIComponent(name), { method: 'POST', headers: { 'x-drop-key': k }, body: blob });
+    const t = await r.text(); log(name + ' -> ' + r.status + ' ' + t);
+    e.source.postMessage({ id, status: r.status, body: t }, e.origin);
+  } catch (err) { log(name + ' ERR ' + err); e.source.postMessage({ id, status: 0, body: String(err) }, e.origin); }
+});
+if (window.opener) window.opener.postMessage({ ready: true }, 'https://chatgpt.com');
+</script></body></html>
